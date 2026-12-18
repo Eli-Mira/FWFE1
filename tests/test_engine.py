@@ -264,6 +264,21 @@ class EngineTests(unittest.TestCase):
 
         self.assertIsNone(self.mod.WiFiEngine._map_wifi_configuration(Empty()))
 
+    def test_windows_profile_xml_open_and_wpa(self) -> None:
+        xml_open = self.mod.WiFiEngine._windows_profile_xml("Cafe & Co", None)
+        self.assertIn("<name>Cafe &amp; Co</name>", xml_open)
+        self.assertIn("<authentication>open</authentication>", xml_open)
+        xml_wpa = self.mod.WiFiEngine._windows_profile_xml("Home", "p&ss<1>")
+        self.assertIn("<authentication>WPA2PSK</authentication>", xml_wpa)
+        self.assertIn("<keyMaterial>p&amp;ss&lt;1&gt;</keyMaterial>", xml_wpa)
+
+    def test_connect_to_network_guards(self) -> None:
+        result = self.engine.connect_to_network("   ")
+        self.assertFalse(result["ok"])
+        result2 = self.engine.connect_to_network("TestNet")
+        self.assertFalse(result2["ok"])
+        self.assertIn("Windows", result2["message"])
+
 
 if __name__ == "__main__":
     unittest.main()

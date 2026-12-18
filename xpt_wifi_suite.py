@@ -46,7 +46,7 @@ from typing import Any
 # --------------------------------------------------------------------------
 # Version & release metadata
 # --------------------------------------------------------------------------
-APP_VERSION = "1.6.0"
+APP_VERSION = "1.7.0"
 GITHUB_REPO = "Eli-Mira/FWFE1"
 LATEST_RELEASE_API = "https://api.github.com/repos/%s/releases/latest" % GITHUB_REPO
 RELEASES_URL = "https://github.com/%s/releases/latest" % GITHUB_REPO
@@ -1319,6 +1319,116 @@ class WiFiEngine:
             return self._creds_linux()
         raise EngineError("Credential extraction unsupported on %s"
                           % platform.system())
+
+    def connect_to_network(self, ssid: str,
+                           password: str | None = None) -> dict[str, Any]:
+        """Connect to any Wi-Fi network (one-tap connect).
+
+        Windows: creates a WLAN profile via netsh and connects.
+        Android: adds + enables the network via WifiManager (no root).
+        Pass ``password=None`` for open networks; for secured networks
+        the caller supplies the known password (vault, QR, or typed).
+        Returns ``{"ok", "ssid", "message"}``.
+        """
+        ssid = (ssid or "").strip()
+        if not ssid:
+            return {"ok": False, "ssid": ssid, "message": "No SSID given"}
+        if IS_WINDOWS:
+            return self._connect_windows(ssid, password)
+        if IS_ANDROID:
+            return self._connect_android(ssid, password)
+        return {
+            "ok": False,
+            "ssid": ssid,
+            "message": "Connect is supported on the Windows and Android builds",
+        }
+
+    def _connect_windows(self, ssid: str,
+                         password: str | None) -> dict[str, Any]:
+        xml = self._windows_profile_xml(ssid, password)
+        fd, path = tempfile.mkstemp(suffix=".xml", prefix="fwfe1_profile_")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(xml)
+            code, out = self._run(["netsh", "wlan", "add", "profile",
+                                   "filename=%s" % path], timeout=15)
+            if code != 0:
+                return {"ok": False, "ssid": ssid,
+                        "message": "Profile add failed: %s" % out.strip()[:160]}
+            code, out = self._run(
+                ["netsh", "wlan", "connect", 'name="%s"' % ssid], timeout=20)
+            if code != 0:
+                return {"ok": False, "ssid": ssid,
+                        "message": "Connect failed: %s" % out.strip()[:160]}
+            return {
+                "ok": True,
+                "ssid": ssid,
+                "message": ("Connected to %s - password stored in the WLAN "
+                            "profile and retrievable" % ssid),
+            }
+        finally:
+            try:
+                os.remove(path)
+            except OSError:
+                pass
+
+    def _connect_android(self, ssid: str,
+                         password: str | None) -> dict[str, Any]:
+        if not self._jnius_ok():
+            return {"ok": False, "ssid": ssid, "message": "pyjnius unavailable"}
+        activity = self._get_android_activity()
+        if activity is None:
+            return {"ok": False, "ssid": ssid, "message": "No Android activity"}
+        try:
+            from jnius import autoclass  # noqa: PLC0415
+            WifiConfiguration = autoclass("android.net.wifi.WifiConfiguration")
+            wifi = activity.getSystemService("wifi")
+            config = WifiConfiguration()
+            config.SSID = '"%s"' % ssid
+            if password:
+                config.preSharedKey = '"%s"' % password
+            network_id = wifi.addNetwork(config)
+            if network_id is None or int(network_id) < 0:
+                return {"ok": False, "ssid": ssid,
+                        "message": "addNetwork rejected the configuration"}
+            wifi.enableNetwork(int(network_id), True)
+            wifi.saveConfiguration()
+            return {"ok": True, "ssid": ssid,
+                    "message": "Connected to %s" % ssid}
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "ssid": ssid, "message": str(exc)[:160]}
+
+    @staticmethod
+    def _windows_profile_xml(ssid: str, password: str | None) -> str:
+        """Build a minimal WLAN profile XML for netsh (open or WPA2-Personal)."""
+        def esc(text: str) -> str:
+            return (text.replace("&", "&amp;").replace("<", "&lt;")
+                        .replace(">", "&gt;"))
+
+        if password:
+            security = (
+                "<security>"
+                "<authentication>WPA2PSK</authentication>"
+                "<encryption>AES</encryption>"
+                "<keyMaterial>%s</keyMaterial>"
+                "</security>" % esc(password)
+            )
+        else:
+            security = (
+                "<security>"
+                "<authentication>open</authentication>"
+                "<encryption>none</encryption>"
+                "</security>"
+            )
+        return (
+            '<?xml version="1.0"?>'
+            '<WLANProfile xmlns="http://www.microsoft.com/networking/'
+            'WLAN/profile/v1">'
+            "<name>%s</name>"
+            "<SSIDConfig><SSID><name>%s</name></SSID></SSIDConfig>"
+            "%s"
+            "</WLANProfile>" % (esc(ssid), esc(ssid), security)
+        )
 
     def _creds_windows(self) -> list[dict[str, Any]]:
         if not self.is_admin():
@@ -2612,10 +2722,11 @@ class NetworkDetailsModal(ModalView):
         on_decode_qr: Any,
         on_save_local: Any,
         on_open_wifi: Any = None,
+        on_connect: Any = None,
         **kwargs: Any,
     ) -> None:
         has_pw = bool(saved_entry and saved_entry.get("password"))
-        btn_count = 2 if has_pw else (4 if on_open_wifi is not None else 3)
+        btn_count = 3 if has_pw else (5 if on_open_wifi is not None else 4)
         height = dp(245 + btn_count * 46)
         super().__init__(size_hint=(0.92, None), height=min(height, dp(480)),
                          auto_dismiss=True, **kwargs)
@@ -2723,7 +2834,11 @@ class NetworkDetailsModal(ModalView):
             panel.add_widget(_safe_btn("COPY PASSWORD", LIME, _copy_pw))
             if ssid != "<hidden>":
                 panel.add_widget(_safe_btn("UPDATE LOCAL PASSWORD", CYAN, on_save_local))
+            if on_connect is not None:
+                panel.add_widget(_safe_btn("CONNECT", VIOLET, on_connect))
         else:
+            if on_connect is not None:
+                panel.add_widget(_safe_btn("CONNECT", VIOLET, on_connect))
             panel.add_widget(_safe_btn("DECODE QR SCREENSHOT", AMBER, on_decode_qr))
             if ssid != "<hidden>":
                 panel.add_widget(_safe_btn("SAVE PASSWORD LOCALLY", LIME, on_save_local))
@@ -2911,6 +3026,11 @@ class XPTRoot(BoxLayout):
                 payload: Any = self.engine.scan()
             elif kind == "creds":
                 payload = self.engine.credentials()
+            elif kind == "connect":
+                ssid_c, pw_c, sec_c = getattr(
+                    self, "_pending_connect", ("", None, "WPA2"))
+                payload = self.engine.connect_to_network(
+                    ssid_c, pw_c if sec_c != "OPEN" else None)
             elif kind == "qr":
                 payload = self.engine.decode_latest_screenshot()
             elif kind == "a11y":
@@ -2975,6 +3095,18 @@ class XPTRoot(BoxLayout):
                 self._handle_qr_result(payload or {})
                 return
 
+            if kind == "connect":
+                result = payload or {}
+                if result.get("ok"):
+                    self.set_status("connected - revealing password")
+                    Toast.push("Connected to %s" % result.get("ssid", ""))
+                    Clock.schedule_once(lambda dt: self.run_job("creds"), 0.6)
+                else:
+                    Modal("Connect failed",
+                          str(result.get("message") or "unknown error"),
+                          MAGENTA).open()
+                return
+
             self.grid.clear_widgets()
             if kind == "scan":
                 rows = payload or []
@@ -3036,12 +3168,38 @@ class XPTRoot(BoxLayout):
 
             SavePasswordModal(ssid, on_save=_save, initial_password=initial).open()
 
+        def _connect() -> None:
+            ssid_now = str(network.get("ssid") or "").strip()
+            if not ssid_now or ssid_now == "<hidden>":
+                Toast.push("Hidden network - save its password manually")
+                return
+            sec_now = str(network.get("security") or "WPA2")
+            if sec_now.upper() == "OPEN":
+                self._pending_connect = (ssid_now, None, "OPEN")
+                self.run_job("connect")
+                return
+            saved_now = self.engine.lookup_saved_credential(ssid_now)
+            pw_now = str((saved_now or {}).get("password") or "")
+            if pw_now:
+                self._pending_connect = (ssid_now, pw_now, sec_now)
+                self.run_job("connect")
+                return
+
+            def _save_and_connect(p: str) -> None:
+                self.engine.save_local_credential(
+                    ssid_now, p, security=sec_now, source="manual")
+                self._pending_connect = (ssid_now, p, sec_now)
+                self.run_job("connect")
+
+            SavePasswordModal(ssid_now, on_save=_save_and_connect).open()
+
         NetworkDetailsModal(
             network=network,
             saved_entry=saved,
             on_decode_qr=lambda: self.run_job("qr"),
             on_save_local=_open_save_modal,
             on_open_wifi=(self.engine.open_wifi_settings if IS_ANDROID else None),
+            on_connect=_connect,
         ).open()
 
     def _handle_qr_result(self, result: dict[str, Any]) -> None:
