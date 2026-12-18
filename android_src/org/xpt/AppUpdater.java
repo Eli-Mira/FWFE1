@@ -22,7 +22,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Bundled Android self-updater for XPT Wi-Fi Suite.
+ * Bundled Android self-updater for FreeWifiForEveryone (FWFE1).
  * Uses Android's native HTTPS stack (system CA store) and PackageInstaller
  * Session API (no FileProvider XML or external packages required).
  * Never throws uncaught exceptions across JNI boundaries.
@@ -127,7 +127,7 @@ public final class AppUpdater {
 
         if (!canInstallPackages(context)) {
             openInstallPermissionSettings(context);
-            return "NEED_PERM:Allow 'Install unknown apps' for XPT Wi-Fi Suite in Settings, then return and tap UPDATE NOW again.";
+            return "NEED_PERM:Allow 'Install unknown apps' for FreeWifiForEveryone (FWFE1) in Settings, then return and tap UPDATE NOW again.";
         }
 
         File apkFile = new File(context.getCacheDir(), "xpt_update.apk");
@@ -283,7 +283,7 @@ public final class AppUpdater {
             conn.setInstanceFollowRedirects(false);
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(READ_TIMEOUT_MS);
-            conn.setRequestProperty("User-Agent", "XPT-WiFi-Suite");
+            conn.setRequestProperty("User-Agent", "FWFE1");
             if (accept != null && !accept.isEmpty()) {
                 conn.setRequestProperty("Accept", accept);
             }

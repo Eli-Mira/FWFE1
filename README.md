@@ -1,4 +1,4 @@
-# XPT Wi-Fi Suite
+# FreeWifiForEveryone (FWFE1)
 
 Cross-platform Wi-Fi intelligence dashboard — scan networks, inspect saved credentials, and decode Wi-Fi QR codes from screenshots, from one Python/Kivy codebase.
 
@@ -8,7 +8,7 @@ Cross-platform Wi-Fi intelligence dashboard — scan networks, inspect saved cre
 
 ## Overview
 
-XPT Wi-Fi Suite is a cross-platform Wi-Fi intelligence tool with a shared Kivy UI and platform-specific backends:
+FreeWifiForEveryone (FWFE1) is a cross-platform Wi-Fi intelligence tool with a shared Kivy UI and platform-specific backends:
 
 - **Windows 10/11** — native WLAN API scanning and saved-profile credential extraction.
 - **Linux / macOS** — scan via platform tools (`nmcli`, `airport`).
@@ -20,38 +20,38 @@ XPT Wi-Fi Suite is a cross-platform Wi-Fi intelligence tool with a shared Kivy U
 ### Windows (prebuilt portable executable `.zip`)
 
 ```powershell
-gh release download v1.4.0 --repo Eli-Mira/XPT-WiFi-Suite -p "XPT-WiFi-Suite-v1.4.0-Windows-x64.zip" -D . --clobber
+gh release download v1.5.0 --repo Eli-Mira/FWFE1 -p "FWFE1-v1.5.0-Windows-x64.zip" -D . --clobber
 ```
 
 Or via direct URL (PowerShell):
 
 ```powershell
-Invoke-WebRequest -Uri "https://github.com/Eli-Mira/XPT-WiFi-Suite/releases/download/v1.4.0/XPT-WiFi-Suite-v1.4.0-Windows-x64.zip" -OutFile "XPT-WiFi-Suite-v1.4.0-Windows-x64.zip"
+Invoke-WebRequest -Uri "https://github.com/Eli-Mira/FWFE1/releases/download/v1.5.0/FWFE1-v1.5.0-Windows-x64.zip" -OutFile "FWFE1-v1.5.0-Windows-x64.zip"
 ```
 
 After downloading, extract and launch the compiled executable (no Python installation required):
 
 ```powershell
-Expand-Archive -Path .\XPT-WiFi-Suite-v1.4.0-Windows-x64.zip -DestinationPath . -Force
-.\XPT-WiFi-Suite\XPT-WiFi-Suite.exe
+Expand-Archive -Path .\FWFE1-v1.5.0-Windows-x64.zip -DestinationPath . -Force
+.\FWFE1\FWFE1.exe
 ```
 
 ### Android (APK)
 
 ```powershell
-gh release download v1.4.0 --repo Eli-Mira/XPT-WiFi-Suite -p "xptwifi-1.4.0-arm64-v8a_armeabi-v7a-debug.apk" -D . --clobber
+gh release download v1.5.0 --repo Eli-Mira/FWFE1 -p "fwfe1-1.5.0-arm64-v8a_armeabi-v7a-debug.apk" -D . --clobber
 ```
 
 Or via direct URL (PowerShell):
 
 ```powershell
-Invoke-WebRequest -Uri "https://github.com/Eli-Mira/XPT-WiFi-Suite/releases/download/v1.4.0/xptwifi-1.4.0-arm64-v8a_armeabi-v7a-debug.apk" -OutFile "xptwifi-1.4.0-arm64-v8a_armeabi-v7a-debug.apk"
+Invoke-WebRequest -Uri "https://github.com/Eli-Mira/FWFE1/releases/download/v1.5.0/fwfe1-1.5.0-arm64-v8a_armeabi-v7a-debug.apk" -OutFile "fwfe1-1.5.0-arm64-v8a_armeabi-v7a-debug.apk"
 ```
 
 Install on a connected device with ADB:
 
 ```powershell
-adb install -r .\xptwifi-1.4.0-arm64-v8a_armeabi-v7a-debug.apk
+adb install -r .\fwfe1-1.5.0-arm64-v8a_armeabi-v7a-debug.apk
 ```
 
 ## Features
@@ -81,16 +81,16 @@ adb install -r .\xptwifi-1.4.0-arm64-v8a_armeabi-v7a-debug.apk
 **Option A — prebuilt portable executable:**
 
 ```powershell
-gh release download v1.4.0 --repo Eli-Mira/XPT-WiFi-Suite -p "XPT-WiFi-Suite-v1.4.0-Windows-x64.zip" -D . --clobber
-Expand-Archive -Path .\XPT-WiFi-Suite-v1.4.0-Windows-x64.zip -DestinationPath . -Force
-.\XPT-WiFi-Suite\XPT-WiFi-Suite.exe
+gh release download v1.5.0 --repo Eli-Mira/FWFE1 -p "FWFE1-v1.5.0-Windows-x64.zip" -D . --clobber
+Expand-Archive -Path .\FWFE1-v1.5.0-Windows-x64.zip -DestinationPath . -Force
+.\FWFE1\FWFE1.exe
 ```
 
 **Option B — from source:**
 
 ```powershell
-git clone https://github.com/Eli-Mira/XPT-WiFi-Suite.git
-cd XPT-WiFi-Suite
+git clone https://github.com/Eli-Mira/FWFE1.git
+cd FWFE1
 .\run_windows.bat
 ```
 
@@ -111,8 +111,8 @@ python xpt_wifi_suite.py
 ### Linux
 
 ```bash
-git clone https://github.com/Eli-Mira/XPT-WiFi-Suite.git
-cd XPT-WiFi-Suite
+git clone https://github.com/Eli-Mira/FWFE1.git
+cd FWFE1
 python3 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
@@ -124,7 +124,7 @@ python xpt_wifi_suite.py
 
 ### Android
 
-- **APK:** download the prebuilt APK from [Releases](https://github.com/Eli-Mira/XPT-WiFi-Suite/releases/tag/v1.4.0) or use the one-liner above. Grant location/Wi-Fi permissions on first launch; grant Photos/Media on Android 13+ (or Storage on Android 7–12) for built-in offline ZXing QR screenshot decoding. Future updates notify automatically inside the app.
+- **APK:** download the prebuilt APK from [Releases](https://github.com/Eli-Mira/FWFE1/releases/tag/v1.5.0) or use the one-liner above. Grant location/Wi-Fi permissions on first launch; grant Photos/Media on Android 13+ (or Storage on Android 7–12) for built-in offline ZXing QR screenshot decoding. Future updates notify automatically inside the app.
 - **Termux script mode:** install Termux + Termux:API, then run `python main.py` from the repo. See [INSTALL.md](INSTALL.md#option-c-run-as-termux-script).
 
 ## Building
@@ -144,7 +144,7 @@ pip install pyinstaller kivy opencv-python-headless
 pyinstaller --noconfirm --clean xpt_windows.spec
 ```
 
-Use `--onedir`, not `--onefile`: onefile unpacks Kivy data files to temp on every launch and adds startup cost/failure modes. Ship the whole `dist/XPT-WiFi-Suite/` folder.
+Use `--onedir`, not `--onefile`: onefile unpacks Kivy data files to temp on every launch and adds startup cost/failure modes. Ship the whole `dist/FWFE1/` folder.
 
 ### Android APK (Buildozer / WSL)
 
@@ -166,7 +166,7 @@ The APK lands in `bin/`. The `READ_MEDIA_IMAGES` permission is required on Andro
 ## Project structure
 
 ```text
-XPT-WiFi-Suite/
+FWFE1/
 ├── .github/workflows/
 │   └── release.yml         # CI build & GitHub Release workflow (Windows + Android)
 ├── .gitignore

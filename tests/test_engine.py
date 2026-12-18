@@ -133,11 +133,11 @@ class EngineTests(unittest.TestCase):
         fake_release = """
         {
           "tag_name": "v9.9.9",
-          "html_url": "https://github.com/Eli-Mira/XPT-WiFi-Suite/releases/tag/v9.9.9",
+          "html_url": "https://github.com/Eli-Mira/FWFE1/releases/tag/v9.9.9",
           "body": "Test release notes",
           "assets": [
-            {"name": "xptwifi-9.9.9-debug.apk", "browser_download_url": "https://example.com/app.apk"},
-            {"name": "XPT-WiFi-Suite-v9.9.9-Windows-x64.zip", "browser_download_url": "https://example.com/win.zip"}
+            {"name": "fwfe1-9.9.9-debug.apk", "browser_download_url": "https://example.com/app.apk"},
+            {"name": "FWFE1-v9.9.9-Windows-x64.zip", "browser_download_url": "https://example.com/win.zip"}
           ]
         }
         """

@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-"""PyInstaller spec for XPT Wi-Fi Suite (Windows --onedir + UAC manifest)."""
+"""PyInstaller spec for FreeWifiForEveryone (FWFE1) (Windows --onedir + UAC manifest)."""
 
 from kivy_deps import angle, glew, sdl2
 
@@ -24,7 +24,7 @@ exe = EXE(
     a.scripts,
     [],
     exclude_binaries=True,
-    name="XPT-WiFi-Suite",
+    name="FWFE1",
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,
@@ -46,5 +46,5 @@ coll = COLLECT(
     strip=False,
     upx=False,
     upx_exclude=[],
-    name="XPT-WiFi-Suite",
+    name="FWFE1",
 )

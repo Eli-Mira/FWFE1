@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""XPT Wi-Fi Suite - cross-platform Wi-Fi intelligence dashboard.
+"""FreeWifiForEveryone (FWFE1) - cross-platform Wi-Fi intelligence dashboard.
 
 Backends by platform
 --------------------
@@ -46,8 +46,8 @@ from typing import Any
 # --------------------------------------------------------------------------
 # Version & release metadata
 # --------------------------------------------------------------------------
-APP_VERSION = "1.4.0"
-GITHUB_REPO = "Eli-Mira/XPT-WiFi-Suite"
+APP_VERSION = "1.5.0"
+GITHUB_REPO = "Eli-Mira/FWFE1"
 LATEST_RELEASE_API = "https://api.github.com/repos/%s/releases/latest" % GITHUB_REPO
 RELEASES_URL = "https://github.com/%s/releases/latest" % GITHUB_REPO
 
@@ -437,7 +437,7 @@ class WiFiEngine:
     def _default_vault_path() -> str:
         if IS_WINDOWS:
             base = os.environ.get("APPDATA") or os.path.expanduser("~")
-            return os.path.join(base, "XPT-WiFi-Suite", "saved_keys.json")
+            return os.path.join(base, "FWFE1", "saved_keys.json")
         if IS_ANDROID:
             base = os.environ.get("ANDROID_PRIVATE") or os.path.expanduser("~")
             return os.path.join(base, "xpt_saved_keys.json")
@@ -1724,7 +1724,7 @@ class WiFiEngine:
             url,
             headers={
                 "Accept": "application/vnd.github+json",
-                "User-Agent": "XPT-WiFi-Suite/%s" % APP_VERSION,
+                "User-Agent": "FWFE1/%s" % APP_VERSION,
             },
         )
         try:
@@ -1749,7 +1749,12 @@ class WiFiEngine:
                 name = str(asset.get("name") or "").lower()
                 if name.endswith((".exe", ".zip")):
                     return asset
-        return None
+        # Linux / macOS / unknown platform: prefer a zip archive, else first asset.
+        for asset in assets:
+            name = str(asset.get("name") or "").lower()
+            if name.endswith(".zip"):
+                return asset
+        return assets[0] if assets else None
 
     def check_for_update(self) -> dict[str, Any]:
         """Query GitHub latest release and compare against APP_VERSION."""
@@ -1881,7 +1886,7 @@ class WiFiEngine:
 
             req = urllib.request.Request(
                 download_url,
-                headers={"User-Agent": "XPT-WiFi-Suite/%s" % APP_VERSION},
+                headers={"User-Agent": "FWFE1/%s" % APP_VERSION},
             )
             with urllib.request.urlopen(req, timeout=120) as resp, open(zip_path, "wb") as out:
                 shutil.copyfileobj(resp, out, length=65536)
@@ -1893,11 +1898,11 @@ class WiFiEngine:
 
             source_app_dir: str | None = None
             for root_dir, _, files in os.walk(extract_dir):
-                if "XPT-WiFi-Suite.exe" in files:
+                if "FWFE1.exe" in files:
                     source_app_dir = root_dir
                     break
             if not source_app_dir:
-                raise EngineError("Downloaded archive does not contain XPT-WiFi-Suite.exe.")
+                raise EngineError("Downloaded archive does not contain FWFE1.exe.")
 
             install_dir = os.path.dirname(os.path.abspath(sys.executable))
             exe_name = os.path.basename(sys.executable)
@@ -1942,7 +1947,7 @@ class WiFiEngine:
             return {
                 "ok": True,
                 "status": "restarting",
-                "message": "Update downloaded. Restarting XPT Wi-Fi Suite...",
+                "message": "Update downloaded. Restarting FreeWifiForEveryone (FWFE1)...",
             }
         except Exception as exc:  # noqa: BLE001
             return {
@@ -3012,7 +3017,7 @@ class XPTRoot(BoxLayout):
 class XPTApp(App):
     """Entry point."""
 
-    title = "XPT Wi-Fi Suite"
+    title = "FreeWifiForEveryone (FWFE1)"
 
     def build(self) -> XPTRoot:
         return XPTRoot(WiFiEngine())

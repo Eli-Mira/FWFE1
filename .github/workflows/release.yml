@@ -37,14 +37,14 @@ jobs:
           if (-not $rawTag -and "${{ github.ref_type }}" -eq "tag") {
             $rawTag = "${{ github.ref_name }}"
           }
-          $ver = if ($rawTag) { $rawTag.TrimStart("v") } else { "1.4.0" }
+          $ver = if ($rawTag) { $rawTag.TrimStart("v") } else { "1.5.0" }
           .\build_windows.ps1 -Version $ver -PythonExe (Get-Command python).Source
 
       - name: Upload Windows artifact
         uses: actions/upload-artifact@v4
         with:
           name: windows-dist
-          path: dist/XPT-WiFi-Suite-v*-Windows-x64.zip
+          path: dist/FWFE1-v*-Windows-x64.zip
 
   build-android:
     runs-on: ubuntu-latest
@@ -100,5 +100,5 @@ jobs:
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
           else
-            gh release create "$TAG" release-assets/* --title "XPT Wi-Fi Suite $TAG" --generate-notes
+            gh release create "$TAG" release-assets/* --title "FreeWifiForEveryone (FWFE1) $TAG" --generate-notes
           fi

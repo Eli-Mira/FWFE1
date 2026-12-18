@@ -35,8 +35,8 @@ Write-Host "[XPT] Using build interpreter: $VenvPython"
 & $VenvPython -m pip install --upgrade pip
 & $VenvPython -m pip install "kivy>=2.3.0" "pyinstaller>=6.0.0" "opencv-python-headless"
 
-$DistAppDir = Join-Path $RepoRoot "dist\XPT-WiFi-Suite"
-$ZipName = "XPT-WiFi-Suite-v$Version-Windows-x64.zip"
+$DistAppDir = Join-Path $RepoRoot "dist\FWFE1"
+$ZipName = "FWFE1-v$Version-Windows-x64.zip"
 $ZipPath = Join-Path $RepoRoot "dist\$ZipName"
 
 if (Test-Path $DistAppDir) { Remove-Item -Recurse -Force $DistAppDir }
@@ -55,7 +55,7 @@ if ($LASTEXITCODE -ne 0) {
     throw "PyInstaller failed with exit code $LASTEXITCODE"
 }
 
-$ExePath = Join-Path $DistAppDir "XPT-WiFi-Suite.exe"
+$ExePath = Join-Path $DistAppDir "FWFE1.exe"
 if (-not (Test-Path $ExePath)) {
     throw "Expected executable not found at $ExePath"
 }

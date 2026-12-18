@@ -1,4 +1,4 @@
-# XPT Wi-Fi Suite — Installation Guide
+# FreeWifiForEveryone (FWFE1) — Installation Guide
 
 This guide covers installation on **Windows 10/11**, **Linux**, **macOS**, and **Android** (prebuilt APK, Buildozer build, and Termux script mode).
 
@@ -23,36 +23,36 @@ This guide covers installation on **Windows 10/11**, **Linux**, **macOS**, and *
 ### Windows (prebuilt portable executable `.zip`)
 
 ```powershell
-gh release download v1.4.0 --repo Eli-Mira/XPT-WiFi-Suite -p "XPT-WiFi-Suite-v1.4.0-Windows-x64.zip" -D . --clobber
+gh release download v1.5.0 --repo Eli-Mira/FWFE1 -p "FWFE1-v1.5.0-Windows-x64.zip" -D . --clobber
 ```
 
 Extract and run the compiled executable (no Python required):
 
 ```powershell
-Expand-Archive -Path .\XPT-WiFi-Suite-v1.4.0-Windows-x64.zip -DestinationPath . -Force
-.\XPT-WiFi-Suite\XPT-WiFi-Suite.exe
+Expand-Archive -Path .\FWFE1-v1.5.0-Windows-x64.zip -DestinationPath . -Force
+.\FWFE1\FWFE1.exe
 ```
 
 ### Android (APK)
 
 ```powershell
-gh release download v1.4.0 --repo Eli-Mira/XPT-WiFi-Suite -p "xptwifi-1.4.0-arm64-v8a_armeabi-v7a-debug.apk" -D . --clobber
+gh release download v1.5.0 --repo Eli-Mira/FWFE1 -p "fwfe1-1.5.0-arm64-v8a_armeabi-v7a-debug.apk" -D . --clobber
 ```
 
 Install to a connected device:
 
 ```powershell
-adb install -r .\xptwifi-1.4.0-arm64-v8a_armeabi-v7a-debug.apk
+adb install -r .\fwfe1-1.5.0-arm64-v8a_armeabi-v7a-debug.apk
 ```
 
 ### Direct download URLs (`curl` / browser)
 
 ```powershell
 # Windows portable executable zip
-curl -L "https://github.com/Eli-Mira/XPT-WiFi-Suite/releases/download/v1.4.0/XPT-WiFi-Suite-v1.4.0-Windows-x64.zip" -o XPT-WiFi-Suite-v1.4.0-Windows-x64.zip
+curl -L "https://github.com/Eli-Mira/FWFE1/releases/download/v1.5.0/FWFE1-v1.5.0-Windows-x64.zip" -o FWFE1-v1.5.0-Windows-x64.zip
 
 # Android APK
-curl -L "https://github.com/Eli-Mira/XPT-WiFi-Suite/releases/download/v1.4.0/xptwifi-1.4.0-arm64-v8a_armeabi-v7a-debug.apk" -o xptwifi-1.4.0-arm64-v8a_armeabi-v7a-debug.apk
+curl -L "https://github.com/Eli-Mira/FWFE1/releases/download/v1.5.0/fwfe1-1.5.0-arm64-v8a_armeabi-v7a-debug.apk" -o fwfe1-1.5.0-arm64-v8a_armeabi-v7a-debug.apk
 ```
 
 ---
@@ -94,24 +94,24 @@ pip install opencv-python
 
 ### Option A: Prebuilt Portable Executable ZIP (recommended for end users)
 
-1. Download `XPT-WiFi-Suite-v1.4.0-Windows-x64.zip` from the [Releases page](https://github.com/Eli-Mira/XPT-WiFi-Suite/releases/tag/v1.4.0), or use the one-line `gh` / `curl` command above.
+1. Download `FWFE1-v1.5.0-Windows-x64.zip` from the [Releases page](https://github.com/Eli-Mira/FWFE1/releases/tag/v1.5.0), or use the one-line `gh` / `curl` command above.
 2. Right-click the ZIP → **Extract All...** → choose a destination folder.
-3. Open the extracted `XPT-WiFi-Suite` folder and double-click **`XPT-WiFi-Suite.exe`**.
+3. Open the extracted `FWFE1` folder and double-click **`FWFE1.exe`**.
    - The executable bundles Python, Kivy, SDL2/GLEW, and OpenCV QR decoding, and embeds a UAC manifest so saved-key extraction works out of the box.
 
 ### Option B: From source with Git
 
 ```powershell
-git clone https://github.com/Eli-Mira/XPT-WiFi-Suite.git
-cd XPT-WiFi-Suite
+git clone https://github.com/Eli-Mira/FWFE1.git
+cd FWFE1
 .\run_windows.bat
 ```
 
 ### Option C: Manual setup
 
 ```powershell
-git clone https://github.com/Eli-Mira/XPT-WiFi-Suite.git
-cd XPT-WiFi-Suite
+git clone https://github.com/Eli-Mira/FWFE1.git
+cd FWFE1
 
 # Use a compatible Python version (3.9-3.13)
 py -3.12 -m venv .venv
@@ -149,7 +149,7 @@ pyinstaller --noconfirm --clean xpt_windows.spec
 
 - `--uac-admin` embeds a manifest that always requests elevation, so `is_admin()` is true and key extraction works.
 - Use `--onedir`, not `--onefile`; onefile unpacks Kivy data files to temp on every launch and adds startup cost and failure modes on locked-down machines.
-- Ship the whole `dist/XPT-WiFi-Suite/` folder.
+- Ship the whole `dist/FWFE1/` folder.
 
 ---
 
@@ -166,8 +166,8 @@ pyinstaller --noconfirm --clean xpt_windows.spec
 2. Clone and run:
 
    ```bash
-   git clone https://github.com/Eli-Mira/XPT-WiFi-Suite.git
-   cd XPT-WiFi-Suite
+   git clone https://github.com/Eli-Mira/FWFE1.git
+   cd FWFE1
    python3 -m venv .venv
    source .venv/bin/activate
    pip install --upgrade pip
@@ -184,8 +184,8 @@ pyinstaller --noconfirm --clean xpt_windows.spec
 ## macOS
 
 ```bash
-git clone https://github.com/Eli-Mira/XPT-WiFi-Suite.git
-cd XPT-WiFi-Suite
+git clone https://github.com/Eli-Mira/FWFE1.git
+cd FWFE1
 python3 -m venv .venv
 source .venv/bin/activate
 pip install --upgrade pip
@@ -203,10 +203,10 @@ python xpt_wifi_suite.py
 
 ### Option A: Install prebuilt APK
 
-1. Download the latest `xptwifi-*.apk` from the [Releases page](https://github.com/Eli-Mira/XPT-WiFi-Suite/releases/tag/v1.4.0), or use the one-line `gh` command above.
+1. Download the latest `fwfe1-*.apk` from the [Releases page](https://github.com/Eli-Mira/FWFE1/releases/tag/v1.5.0), or use the one-line `gh` command above.
 2. Transfer it to your Android device and install it.
    - You may need to allow installs from unknown sources for your browser/file manager.
-3. Launch **XPT Wi-Fi Suite**.
+3. Launch **FreeWifiForEveryone (FWFE1)**.
 4. Grant requested permissions when prompted (location/Wi-Fi scanning; media/images for QR screenshot decoding on Android 13+).
 
 ### Option B: Build APK from source (Buildozer/WSL)
@@ -236,8 +236,8 @@ pip install buildozer cython
 #### 2. Clone the repo
 
 ```bash
-git clone https://github.com/Eli-Mira/XPT-WiFi-Suite.git
-cd XPT-WiFi-Suite
+git clone https://github.com/Eli-Mira/FWFE1.git
+cd FWFE1
 ```
 
 #### 3. Build
@@ -255,13 +255,13 @@ bash build_apk.sh
 The debug APK is produced at:
 
 ```text
-bin/xptwifi-<version>-arm64-v8a_armeabi-v7a-debug.apk
+bin/fwfe1-<version>-arm64-v8a_armeabi-v7a-debug.apk
 ```
 
 #### 4. Install on device
 
 ```bash
-adb install -r bin/xptwifi-*-debug.apk
+adb install -r bin/fwfe1-*-debug.apk
 ```
 
 #### Buildozer configuration
@@ -270,12 +270,12 @@ The key settings in `buildozer.spec`:
 
 ```ini
 [app]
-title = XPT Wi-Fi Suite
-package.name = xptwifi
+title = FreeWifiForEveryone (FWFE1)
+package.name = fwfe1
 package.domain = org.xpt
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas
-version = 1.4.0
+version = 1.5.0
 requirements = python3,kivy,pyjnius,charset_normalizer==3.3.2
 orientation = portrait
 fullscreen = 0
@@ -310,8 +310,8 @@ You can run the Python script directly in [Termux](https://termux.dev/) on Andro
 
    ```bash
    termux-setup-storage
-   git clone https://github.com/Eli-Mira/XPT-WiFi-Suite.git
-   cd XPT-WiFi-Suite
+   git clone https://github.com/Eli-Mira/FWFE1.git
+   cd FWFE1
    python main.py
    ```
 
@@ -383,7 +383,7 @@ You can run the Python script directly in [Termux](https://termux.dev/) on Andro
 ## Project structure
 
 ```text
-XPT-WiFi-Suite/
+FWFE1/
 ├── .github/workflows/
 │   └── release.yml         # CI build & GitHub Release workflow (Windows + Android)
 ├── .gitignore
@@ -407,6 +407,6 @@ XPT-WiFi-Suite/
 
 ## Support
 
-- Repository: [Eli-Mira/XPT-WiFi-Suite](https://github.com/Eli-Mira/XPT-WiFi-Suite)
-- Issues: [GitHub Issues](https://github.com/Eli-Mira/XPT-WiFi-Suite/issues)
-- Releases: [GitHub Releases](https://github.com/Eli-Mira/XPT-WiFi-Suite/releases)
+- Repository: [Eli-Mira/FWFE1](https://github.com/Eli-Mira/FWFE1)
+- Issues: [GitHub Issues](https://github.com/Eli-Mira/FWFE1/issues)
+- Releases: [GitHub Releases](https://github.com/Eli-Mira/FWFE1/releases)
