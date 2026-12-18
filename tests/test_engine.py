@@ -279,6 +279,46 @@ class EngineTests(unittest.TestCase):
         self.assertFalse(result2["ok"])
         self.assertIn("Windows", result2["message"])
 
+    def test_suggest_passwords_brand_and_common(self) -> None:
+        # Brand keyword in SSID surfaces brand defaults first.
+        sugg = self.mod.WiFiEngine.suggest_passwords("TP-Link Home", "WPA2")
+        self.assertEqual(sugg[0], "admin")
+        self.assertIn("password", sugg)
+        # De-duplicated, non-empty, and common list included.
+        self.assertEqual(len(sugg), len(set(sugg)))
+        self.assertIn("12345678", sugg)
+        # Open networks need no password.
+        self.assertEqual(self.mod.WiFiEngine.suggest_passwords("Cafe", "OPEN"), [])
+
+    def test_dictionary_connect_open_short_circuits(self) -> None:
+        # On a non-Windows/non-Android test host, connect_to_network returns
+        # the "supported on Windows and Android" result; dictionary_connect
+        # should still short-circuit OPEN networks to that single attempt.
+        result = self.engine.dictionary_connect("OpenNet", "OPEN", max_tries=5)
+        self.assertFalse(result["ok"])
+        self.assertIn("Windows", result["message"])
+
+    def test_dictionary_connect_tries_candidates(self) -> None:
+        calls: list[str] = []
+
+        def fake_connect(ssid, password=None):
+            calls.append(str(password))
+            # Fail the first two, succeed on the third.
+            ok = len(calls) >= 3
+            return {"ok": ok, "ssid": ssid,
+                    "message": "ok" if ok else "bad password"}
+
+        with mock.patch.object(self.engine, "connect_to_network",
+                               side_effect=fake_connect):
+            result = self.engine.dictionary_connect("HomeWiFi", "WPA2",
+                                                     max_tries=10)
+        self.assertTrue(result["ok"])
+        self.assertEqual(result["tried"], 3)
+        self.assertEqual(len(calls), 3)
+        sugg = self.mod.WiFiEngine.suggest_passwords("HomeWiFi", "WPA2")
+        self.assertEqual(result["password"], sugg[2])
+        self.assertEqual(calls[2], sugg[2])
+
 
 if __name__ == "__main__":
     unittest.main()
