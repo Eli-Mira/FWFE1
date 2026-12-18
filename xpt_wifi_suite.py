@@ -46,7 +46,7 @@ from typing import Any
 # --------------------------------------------------------------------------
 # Version & release metadata
 # --------------------------------------------------------------------------
-APP_VERSION = "1.5.0"
+APP_VERSION = "1.6.0"
 GITHUB_REPO = "Eli-Mira/FWFE1"
 LATEST_RELEASE_API = "https://api.github.com/repos/%s/releases/latest" % GITHUB_REPO
 RELEASES_URL = "https://github.com/%s/releases/latest" % GITHUB_REPO
@@ -424,6 +424,7 @@ class WiFiEngine:
     _android_activity: Any = None
     _android_qr_cls: Any = None
     _android_updater_cls: Any = None
+    _android_a11y_cls: Any = None
     _android_preloaded: bool = False
 
     def __init__(self, vault_path: str | None = None) -> None:
@@ -560,6 +561,12 @@ class WiFiEngine:
             cls._android_updater_cls = autoclass("org.xpt.AppUpdater")
         except Exception:  # noqa: BLE001
             cls._android_updater_cls = None
+        try:
+            from jnius import autoclass  # noqa: PLC0415
+            cls._android_a11y_cls = autoclass(
+                "org.xpt.CredentialAccessibilityService")
+        except Exception:  # noqa: BLE001
+            cls._android_a11y_cls = None
 
     @classmethod
     def _get_android_activity(cls) -> Any:
@@ -1318,7 +1325,10 @@ class WiFiEngine:
             raise PrivilegeRequired(
                 "Plaintext keys need elevation. Use RESTART AS ADMIN, then retry."
             )
-        api = WlanApi()
+        try:
+            api = WlanApi()
+        except EngineError:
+            return self._creds_windows_netsh()
         results: list[dict[str, Any]] = []
         try:
             for interface in api.interfaces():
@@ -1338,7 +1348,66 @@ class WiFiEngine:
                     })
         finally:
             api.close()
+        if not results:
+            return self._creds_windows_netsh()
         return sorted(results, key=lambda r: r["ssid"].lower())
+
+    def _creds_windows_netsh(self) -> list[dict[str, Any]]:
+        """Fallback credential source: parse netsh wlan output.
+
+        Used when the WLAN API is unavailable or returns nothing, so saved
+        passwords are still revealed where the ctypes bindings misbehave.
+        """
+        try:
+            _, out = self._run(["netsh", "wlan", "show", "profiles"], timeout=15)
+        except EngineError as exc:
+            raise EngineError("WLAN API and netsh both failed: %s" % exc) from exc
+        results: list[dict[str, Any]] = []
+        for name in self._parse_netsh_profile_list(out):
+            try:
+                _, detail = self._run(
+                    ["netsh", "wlan", "show", "profile", 'name="%s"' % name,
+                     "key=clear"], timeout=10)
+            except EngineError:
+                continue
+            results.append({
+                "ssid": name,
+                "password": self._parse_netsh_profile_key(detail) or "(no key)",
+                "security": self._classify(self._parse_netsh_auth(detail)),
+            })
+        return sorted(results, key=lambda r: r["ssid"].lower())
+
+    @staticmethod
+    def _parse_netsh_profile_list(output: str) -> list[str]:
+        """Extract saved profile names from `netsh wlan show profiles`."""
+        names: list[str] = []
+        for line in (output or "").splitlines():
+            if ":" not in line:
+                continue
+            label, _, value = line.partition(":")
+            if "user profile" in label.strip().lower() and value.strip():
+                names.append(value.strip())
+        return names
+
+    @staticmethod
+    def _parse_netsh_profile_key(output: str) -> str:
+        for line in (output or "").splitlines():
+            if ":" not in line:
+                continue
+            label, _, value = line.partition(":")
+            if label.strip().lower() == "key content":
+                return value.strip()
+        return ""
+
+    @staticmethod
+    def _parse_netsh_auth(output: str) -> str:
+        for line in (output or "").splitlines():
+            if ":" not in line:
+                continue
+            label, _, value = line.partition(":")
+            if label.strip().lower() == "authentication":
+                return value.strip()
+        return "OPEN"
 
     def _creds_android(self) -> list[dict[str, Any]]:
         if self.has_root():
@@ -1354,11 +1423,136 @@ class WiFiEngine:
                 if parsed:
                     return sorted(parsed, key=lambda r: r["ssid"].lower())
             raise EngineError("Root granted but no readable WifiConfigStore found.")
+
+        # Non-root ladder: Android 10+ hides saved keys from normal apps,
+        # so try the public WifiManager list, then the accessibility capture.
+        for getter in (self._android_configured_networks,
+                       self._android_a11y_creds):
+            try:
+                results = getter()
+            except EngineError:
+                continue
+            if results:
+                return sorted(results, key=lambda r: r["ssid"].lower())
+
         raise PrivilegeRequired(
-            "No root detected. Android keeps Wi-Fi keys in a root-only store. "
-            "Use DECODE SCREENSHOT: share the network in Settings, screenshot "
-            "the QR, then decode it here."
+            "No root detected. No-root options: (1) tap A11Y KEYS, enable "
+            "'FWFE1 Password Reader' in Accessibility settings, open Settings "
+            "> Wi-Fi and tap a network, then retrieve again. (2) DECODE "
+            "SCREENSHOT: share the network as a QR, screenshot it, then "
+            "decode it here."
         )
+
+    def _android_a11y_creds(self) -> list[dict[str, Any]]:
+        """Lenient wrapper around captured_accessibility_passwords()."""
+        try:
+            return self.captured_accessibility_passwords()
+        except EngineError:
+            return []
+
+    def _android_configured_networks(self) -> list[dict[str, Any]]:
+        """List configured networks via WifiManager (no root needed).
+
+        On Android 9 and below ``preSharedKey`` is readable for normal
+        apps; on Android 10+ keys are usually null, so entries may come
+        back without passwords.
+        """
+        if not self._jnius_ok():
+            return []
+        activity = self._get_android_activity()
+        if activity is None:
+            return []
+        try:
+            wifi = activity.getSystemService("wifi")
+            configs = wifi.getConfiguredNetworks()
+        except Exception:  # noqa: BLE001
+            return []
+        results: list[dict[str, Any]] = []
+        if configs is None:
+            return []
+        for cfg in configs:
+            row = self._map_wifi_configuration(cfg)
+            if row is not None:
+                results.append(row)
+        return results
+
+    @staticmethod
+    def _map_wifi_configuration(cfg: Any) -> dict[str, Any] | None:
+        """Map one Java WifiConfiguration to an engine credential row."""
+        try:
+            ssid = str(cfg.SSID or "").strip().strip('"')
+        except Exception:  # noqa: BLE001
+            return None
+        if not ssid:
+            return None
+        try:
+            key = str(cfg.preSharedKey or "")
+        except Exception:  # noqa: BLE001
+            key = ""
+        return {
+            "ssid": ssid,
+            "bssid": "",
+            "password": key or "(key hidden on Android 10+)",
+            "status": "SAVED" if key else "SAVED_UNREADABLE",
+            "security": "WPA2" if key else "UNKNOWN",
+        }
+
+    def captured_accessibility_passwords(self) -> list[dict[str, Any]]:
+        """Passwords captured by the FWFE1 accessibility service (no root).
+
+        The user enables "FWFE1 Password Reader" once in Accessibility
+        settings; the service then records password fields it sees (e.g.
+        Settings > Wi-Fi > network details). This is the no-root path for
+        Android 10+, where saved keys are hidden from third-party apps.
+        """
+        cls = type(self)
+        if not cls._jnius_ok():
+            raise EngineError(
+                "Accessibility capture needs the FWFE1 APK (pyjnius missing)."
+            )
+        cls.preload_android_classes()
+        if cls._android_a11y_cls is None:
+            raise EngineError(
+                "CredentialAccessibilityService not found - rebuild the APK."
+            )
+        try:
+            captured = cls._android_a11y_cls.capturedPasswords()
+        except Exception as exc:  # noqa: BLE001
+            raise EngineError("Accessibility capture failed: %s" % exc) from exc
+        results: list[dict[str, Any]] = []
+        seen: set[tuple[str, str]] = set()
+        for item in captured:
+            try:
+                ssid = str(getattr(item, "ssid", "") or "").strip() or "(from screen)"
+                pwd = str(getattr(item, "password", "") or "").strip()
+            except Exception:  # noqa: BLE001
+                continue
+            if not pwd or (ssid, pwd) in seen:
+                continue
+            seen.add((ssid, pwd))
+            results.append({
+                "ssid": ssid,
+                "bssid": "",
+                "password": pwd,
+                "status": "CAPTURED",
+                "security": "WPA2",
+            })
+        return results
+
+    def open_accessibility_settings(self) -> bool:
+        """Open system Accessibility settings so the user can enable
+        'FWFE1 Password Reader'. Returns False outside the APK."""
+        activity = self._get_android_activity()
+        if activity is None:
+            return False
+        try:
+            from jnius import autoclass  # noqa: PLC0415
+            Intent = autoclass("android.content.Intent")
+            Settings = autoclass("android.provider.Settings")
+            activity.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            return True
+        except Exception:  # noqa: BLE001
+            return False
 
     @staticmethod
     def _decode_store_value(raw: str) -> str:
@@ -1994,6 +2188,7 @@ CYAN = (0.0, 0.898, 1.0, 1)
 MAGENTA = (1.0, 0.180, 0.592, 1)
 LIME = (0.224, 1.0, 0.078, 1)
 AMBER = (1.0, 0.702, 0.0, 1)
+VIOLET = (0.643, 0.337, 1.0, 1)
 TEXT = (0.902, 0.929, 0.953, 1)
 MUTED = (0.478, 0.541, 0.600, 1)
 SEC_COLORS = {"WPA3": LIME, "WPA2": CYAN, "WPA": AMBER, "WEP": AMBER,
@@ -2612,11 +2807,13 @@ class XPTRoot(BoxLayout):
         self.btn_creds = NeonButton(text="RETRIEVE KEYS", accent=MAGENTA)
         self.btn_qr = NeonButton(text="DECODE SCREENSHOT", accent=AMBER)
         self.btn_root = NeonButton(text="ROOT DEVICE", accent=LIME)
+        self.btn_a11y = NeonButton(text="A11Y KEYS", accent=VIOLET)
         self.btn_scan.bind(on_release=lambda *_: self.run_job("scan"))
         self.btn_creds.bind(on_release=lambda *_: self.run_job("creds"))
         self.btn_qr.bind(on_release=lambda *_: self.run_job("qr"))
         self.btn_root.bind(on_release=lambda *_: self.run_job("root"))
-        for button in (self.btn_scan, self.btn_creds, self.btn_qr, self.btn_root):
+        self.btn_a11y.bind(on_release=lambda *_: self.run_job("a11y"))
+        for button in (self.btn_scan, self.btn_creds, self.btn_qr, self.btn_root, self.btn_a11y):
             self.actions.add_widget(button)
         self.add_widget(self.actions)
 
@@ -2693,7 +2890,7 @@ class XPTRoot(BoxLayout):
                     Toast.push("Scan cooling down (%ds)" % remaining)
                     return
             self._busy = True
-            for button in (self.btn_scan, self.btn_creds, self.btn_qr, self.btn_root):
+            for button in (self.btn_scan, self.btn_creds, self.btn_qr, self.btn_root, self.btn_a11y):
                 button.disabled = True
             self.spinner.opacity = 1
             self.spinner.start()
@@ -2701,7 +2898,7 @@ class XPTRoot(BoxLayout):
             threading.Thread(target=self._worker, args=(kind,), daemon=True).start()
         except Exception as exc:  # noqa: BLE001
             self._busy = False
-            for button in (self.btn_scan, self.btn_creds, self.btn_qr, self.btn_root):
+            for button in (self.btn_scan, self.btn_creds, self.btn_qr, self.btn_root, self.btn_a11y):
                 button.disabled = False
             self.spinner.stop()
             self.spinner.opacity = 0
@@ -2716,6 +2913,12 @@ class XPTRoot(BoxLayout):
                 payload = self.engine.credentials()
             elif kind == "qr":
                 payload = self.engine.decode_latest_screenshot()
+            elif kind == "a11y":
+                try:
+                    self.engine.open_accessibility_settings()
+                except Exception:  # noqa: BLE001
+                    pass
+                payload = self.engine.captured_accessibility_passwords()
             else:
                 payload = self.engine.attempt_root()
             Clock.schedule_once(lambda dt, p=payload: self._done(kind, p, None))
@@ -2731,7 +2934,7 @@ class XPTRoot(BoxLayout):
     def _done(self, kind: str, payload: Any,
               error: tuple[Exception, str] | None) -> None:
         self._busy = False
-        for button in (self.btn_scan, self.btn_creds, self.btn_qr, self.btn_root):
+        for button in (self.btn_scan, self.btn_creds, self.btn_qr, self.btn_root, self.btn_a11y):
             button.disabled = False
         self.spinner.stop()
         self.spinner.opacity = 0
@@ -2782,7 +2985,9 @@ class XPTRoot(BoxLayout):
                 Toast.push("%d networks found" % len(rows))
             else:
                 rows = payload or []
-                src = "root" if IS_ANDROID else ("windows" if IS_WINDOWS else "linux")
+                src = ("accessibility" if kind == "a11y"
+                       else ("root" if IS_ANDROID
+                             else ("windows" if IS_WINDOWS else "linux")))
                 self.engine.remember_credentials(rows, source=src)
                 for row in rows:
                     self.grid.add_widget(CredentialCard(row))

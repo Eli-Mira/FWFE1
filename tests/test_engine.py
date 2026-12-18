@@ -216,6 +216,54 @@ class EngineTests(unittest.TestCase):
             self.assertIn("never bundles exploits", joined)
             self.assertIn("decode screenshot", joined)
 
+    def test_parse_netsh_profile_list(self) -> None:
+        out = (
+            'Interface information for interface: Wi-Fi\n'
+            '    Profile information for interface "Wi-Fi"\n'
+            '    All User Profile     : HomeWiFi\n'
+            '    All User Profile     : Cafe Guest 5G\n'
+        )
+        self.assertEqual(
+            self.mod.WiFiEngine._parse_netsh_profile_list(out),
+            ["HomeWiFi", "Cafe Guest 5G"],
+        )
+
+    def test_parse_netsh_profile_key_and_auth(self) -> None:
+        detail = (
+            '    Authentication      : WPA2-Personal\n'
+            '    Key Content            : s3cret-pass\n'
+        )
+        self.assertEqual(
+            self.mod.WiFiEngine._parse_netsh_profile_key(detail), "s3cret-pass")
+        self.assertEqual(
+            self.mod.WiFiEngine._parse_netsh_auth(detail), "WPA2-Personal")
+        self.assertEqual(self.mod.WiFiEngine._parse_netsh_auth(""), "OPEN")
+
+    def test_map_wifi_configuration(self) -> None:
+        class WithKey:
+            SSID = '"MyWifi"'
+            preSharedKey = "hunter2"
+
+        row = self.mod.WiFiEngine._map_wifi_configuration(WithKey())
+        self.assertEqual(row["ssid"], "MyWifi")
+        self.assertEqual(row["password"], "hunter2")
+        self.assertEqual(row["status"], "SAVED")
+
+        class NoKey:
+            SSID = "OpenNet"
+            preSharedKey = None
+
+        row2 = self.mod.WiFiEngine._map_wifi_configuration(NoKey())
+        self.assertEqual(row2["status"], "SAVED_UNREADABLE")
+        self.assertIn("hidden", row2["password"].lower())
+
+    def test_map_wifi_configuration_rejects_empty_ssid(self) -> None:
+        class Empty:
+            SSID = ""
+            preSharedKey = "x"
+
+        self.assertIsNone(self.mod.WiFiEngine._map_wifi_configuration(Empty()))
+
 
 if __name__ == "__main__":
     unittest.main()

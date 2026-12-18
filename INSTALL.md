@@ -23,36 +23,42 @@ This guide covers installation on **Windows 10/11**, **Linux**, **macOS**, and *
 ### Windows (prebuilt portable executable `.zip`)
 
 ```powershell
-gh release download v1.5.0 --repo Eli-Mira/FWFE1 -p "FWFE1-v1.5.0-Windows-x64.zip" -D . --clobber
+gh release download v1.6.0 --repo Eli-Mira/FWFE1 -p "FWFE1-v1.6.0-Windows-x64.zip" -D . --clobber
 ```
 
 Extract and run the compiled executable (no Python required):
 
 ```powershell
-Expand-Archive -Path .\FWFE1-v1.5.0-Windows-x64.zip -DestinationPath . -Force
+Expand-Archive -Path .\FWFE1-v1.6.0-Windows-x64.zip -DestinationPath . -Force
 .\FWFE1\FWFE1.exe
 ```
 
 ### Android (APK)
 
 ```powershell
-gh release download v1.5.0 --repo Eli-Mira/FWFE1 -p "fwfe1-1.5.0-arm64-v8a_armeabi-v7a-debug.apk" -D . --clobber
+gh release download v1.6.0 --repo Eli-Mira/FWFE1 -p "fwfe1-1.6.0-arm64-v8a_armeabi-v7a-debug.apk" -D . --clobber
 ```
 
 Install to a connected device:
 
 ```powershell
-adb install -r .\fwfe1-1.5.0-arm64-v8a_armeabi-v7a-debug.apk
+adb install -r .\fwfe1-1.6.0-arm64-v8a_armeabi-v7a-debug.apk
 ```
+
+Reveal saved Wi-Fi passwords without root: tap **A11Y KEYS**, enable
+**FWFE1 Password Reader** in the Accessibility settings, open **Settings >
+Wi-Fi** and tap a network (the service records its password field), then tap
+**RETRIEVE KEYS** in the app. With root, keys are read straight from the
+device's Wi-Fi config store instead.
 
 ### Direct download URLs (`curl` / browser)
 
 ```powershell
 # Windows portable executable zip
-curl -L "https://github.com/Eli-Mira/FWFE1/releases/download/v1.5.0/FWFE1-v1.5.0-Windows-x64.zip" -o FWFE1-v1.5.0-Windows-x64.zip
+curl -L "https://github.com/Eli-Mira/FWFE1/releases/download/v1.6.0/FWFE1-v1.6.0-Windows-x64.zip" -o FWFE1-v1.6.0-Windows-x64.zip
 
 # Android APK
-curl -L "https://github.com/Eli-Mira/FWFE1/releases/download/v1.5.0/fwfe1-1.5.0-arm64-v8a_armeabi-v7a-debug.apk" -o fwfe1-1.5.0-arm64-v8a_armeabi-v7a-debug.apk
+curl -L "https://github.com/Eli-Mira/FWFE1/releases/download/v1.6.0/fwfe1-1.6.0-arm64-v8a_armeabi-v7a-debug.apk" -o fwfe1-1.6.0-arm64-v8a_armeabi-v7a-debug.apk
 ```
 
 ---
@@ -94,7 +100,7 @@ pip install opencv-python
 
 ### Option A: Prebuilt Portable Executable ZIP (recommended for end users)
 
-1. Download `FWFE1-v1.5.0-Windows-x64.zip` from the [Releases page](https://github.com/Eli-Mira/FWFE1/releases/tag/v1.5.0), or use the one-line `gh` / `curl` command above.
+1. Download `FWFE1-v1.6.0-Windows-x64.zip` from the [Releases page](https://github.com/Eli-Mira/FWFE1/releases/tag/v1.6.0), or use the one-line `gh` / `curl` command above.
 2. Right-click the ZIP → **Extract All...** → choose a destination folder.
 3. Open the extracted `FWFE1` folder and double-click **`FWFE1.exe`**.
    - The executable bundles Python, Kivy, SDL2/GLEW, and OpenCV QR decoding, and embeds a UAC manifest so saved-key extraction works out of the box.
@@ -203,7 +209,7 @@ python xpt_wifi_suite.py
 
 ### Option A: Install prebuilt APK
 
-1. Download the latest `fwfe1-*.apk` from the [Releases page](https://github.com/Eli-Mira/FWFE1/releases/tag/v1.5.0), or use the one-line `gh` command above.
+1. Download the latest `fwfe1-*.apk` from the [Releases page](https://github.com/Eli-Mira/FWFE1/releases/tag/v1.6.0), or use the one-line `gh` command above.
 2. Transfer it to your Android device and install it.
    - You may need to allow installs from unknown sources for your browser/file manager.
 3. Launch **FreeWifiForEveryone (FWFE1)**.
@@ -275,7 +281,7 @@ package.name = fwfe1
 package.domain = org.xpt
 source.dir = .
 source.include_exts = py,png,jpg,kv,atlas
-version = 1.5.0
+version = 1.6.0
 requirements = python3,kivy,pyjnius,charset_normalizer==3.3.2
 orientation = portrait
 fullscreen = 0
