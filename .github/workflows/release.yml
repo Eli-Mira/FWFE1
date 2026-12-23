@@ -33,6 +33,11 @@ jobs:
 
       - name: Build Windows portable package
         shell: pwsh
+        env:
+          # Headless runner: keep Kivy from opening a real GL window during
+          # PyInstaller's analysis, which otherwise hangs waiting on a dialog.
+          SDL_VIDEODRIVER: dummy
+          KIVY_GL_BACKEND: mock
         run: |
           $rawTag = "${{ github.event.inputs.tag }}"
           if (-not $rawTag -and "${{ github.ref_type }}" -eq "tag") {
@@ -57,7 +62,7 @@ jobs:
       - name: Install Buildozer system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf libtool \
+          sudo apt-get install -y git zip unzip openjdk-17-jdk python3-pip autoconf automake m4 libtool libtool-bin libltdl-dev \
             pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo6 cmake \
             libffi-dev libssl-dev
 
