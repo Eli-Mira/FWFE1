@@ -17,6 +17,7 @@ permissions:
 jobs:
   build-windows:
     runs-on: windows-latest
+    timeout-minutes: 60
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -48,6 +49,7 @@ jobs:
 
   build-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -69,25 +71,32 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer cython
 
-      - name: Point buildozer at the preinstalled SDK
+      - name: Patch buildozer to ignore build-tools previews
         run: |
-          # The ubuntu runner already ships a full Android SDK. Skip buildozer's
-          # SDK updater: it always installs the newest listed build-tools, and
-          # Google's list currently only offers uninstallable 38.0.0 previews.
-          # Set the options in the [app] section (buildozer reads them there).
+          # buildozer 1.6.0 always installs the newest build-tools listed by
+          # sdkmanager; Google's list currently only has uninstallable 38.0.0
+          # previews. Filter prereleases so it picks the newest stable one.
           python - <<'PY'
-          import configparser, os
-          c = configparser.ConfigParser()
-          c.read('buildozer.spec')
-          c.set('app', 'android.sdk_path',
-                os.environ.get('ANDROID_HOME', '/usr/local/lib/android/sdk'))
-          c.set('app', 'android.skip_update', 'True')
-          with open('buildozer.spec', 'w') as f:
-              c.write(f)
+          import buildozer.targets.android as m
+          path = m.__file__
+          src = open(path).read()
+          anchor = "        return build_tools_versions\n"
+          assert src.count(anchor) == 1, f"unexpected anchor count in {path}"
+          src = src.replace(
+              anchor,
+              "        return [\n"
+              "            v for v in build_tools_versions if not v.is_prerelease\n"
+              "        ]\n",
+          )
+          open(path, "w").write(src)
+          print("patched", path)
           PY
-          grep -nE 'android\.(sdk_path|skip_update)' buildozer.spec
 
       - name: Build Android debug APK
+        env:
+          # Force the JDK 17 installed above; the runner's default is newer
+          # and Gradle from p4a does not support it.
+          JAVA_HOME: /usr/lib/jvm/java-17-openjdk-amd64
         run: yes | buildozer -v android debug
 
       - name: Upload Android APK artifact
