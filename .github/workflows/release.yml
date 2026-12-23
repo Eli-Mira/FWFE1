@@ -97,6 +97,23 @@ jobs:
           print("patched", path)
           PY
 
+      - name: Prepare patched python-for-android
+        run: |
+          # Same workaround as build_apk.sh: the multi-arch venv overwrite leaves
+          # a broken pip (25.3 vs 26.3) in the dist venv; --clear recreates it.
+          git clone --depth 1 -b master https://github.com/kivy/python-for-android /tmp/p4a
+          sed -i "s/shprint(host_python, '-m', 'venv', 'venv')/shprint(host_python, '-m', 'venv', '--clear', 'venv')/" /tmp/p4a/pythonforandroid/build.py
+          grep -n "'--clear', 'venv'" /tmp/p4a/pythonforandroid/build.py
+          python - <<'PY'
+          import configparser
+          c = configparser.ConfigParser()
+          c.read('buildozer.spec')
+          c.set('app', 'p4a.source_dir', '/tmp/p4a')
+          with open('buildozer.spec', 'w') as f:
+              c.write(f)
+          PY
+          grep -n 'p4a.source_dir' buildozer.spec
+
       - name: Build Android debug APK
         env:
           # Force the JDK 17 installed above; the runner's default is newer
