@@ -74,10 +74,18 @@ jobs:
           # The ubuntu runner already ships a full Android SDK. Skip buildozer's
           # SDK updater: it always installs the newest listed build-tools, and
           # Google's list currently only offers uninstallable 38.0.0 previews.
-          {
-            echo "android.sdk_path = ${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-            echo "android.skip_update = True"
-          } >> buildozer.spec
+          # Set the options in the [app] section (buildozer reads them there).
+          python - <<'PY'
+          import configparser, os
+          c = configparser.ConfigParser()
+          c.read('buildozer.spec')
+          c.set('app', 'android.sdk_path',
+                os.environ.get('ANDROID_HOME', '/usr/local/lib/android/sdk'))
+          c.set('app', 'android.skip_update', 'True')
+          with open('buildozer.spec', 'w') as f:
+              c.write(f)
+          PY
+          grep -nE 'android\.(sdk_path|skip_update)' buildozer.spec
 
       - name: Build Android debug APK
         run: yes | buildozer -v android debug
