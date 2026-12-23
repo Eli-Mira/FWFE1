@@ -69,6 +69,16 @@ jobs:
           python -m pip install --upgrade pip
           pip install buildozer cython
 
+      - name: Point buildozer at the preinstalled SDK
+        run: |
+          # The ubuntu runner already ships a full Android SDK. Skip buildozer's
+          # SDK updater: it always installs the newest listed build-tools, and
+          # Google's list currently only offers uninstallable 38.0.0 previews.
+          {
+            echo "android.sdk_path = ${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+            echo "android.skip_update = True"
+          } >> buildozer.spec
+
       - name: Build Android debug APK
         run: yes | buildozer -v android debug
 

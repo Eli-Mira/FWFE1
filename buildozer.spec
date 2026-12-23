@@ -12,9 +12,6 @@ fullscreen = 0
 android.permissions = INTERNET,REQUEST_INSTALL_PACKAGES,ACCESS_FINE_LOCATION,ACCESS_COARSE_LOCATION,ACCESS_WIFI_STATE,CHANGE_WIFI_STATE,ACCESS_NETWORK_STATE,NEARBY_WIFI_DEVICES,READ_MEDIA_IMAGES,READ_EXTERNAL_STORAGE
 android.api = 33
 android.minapi = 24
-# Pin build-tools: unpinned, buildozer asks sdkmanager for the newest known
-# version (38.0.0rc2), which is not published and fails the Android build.
-android.build_tools_version = 35.0.0
 android.archs = arm64-v8a,armeabi-v7a
 android.allow_backup = True
 android.gradle_dependencies = com.google.zxing:core:3.5.3
