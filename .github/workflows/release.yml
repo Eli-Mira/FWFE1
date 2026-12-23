@@ -105,6 +105,22 @@ jobs:
           sed -i "s/shprint(host_python, '-m', 'venv', 'venv')/shprint(host_python, '-m', 'venv', '--clear', 'venv')/" /tmp/p4a/pythonforandroid/build.py
           grep -n "'--clear', 'venv'" /tmp/p4a/pythonforandroid/build.py
           python - <<'PY'
+          # p4a inserts extra_manifest_application_arguments inside the
+          # <application ...> opening tag (attribute position). Our file holds a
+          # <service> element, which is only valid in the application body.
+          tmpl = ('/tmp/p4a/pythonforandroid/bootstraps/_sdl_common/build/'
+                  'templates/AndroidManifest.tmpl.xml')
+          src = open(tmpl).read()
+          token = '{{ args.extra_manifest_application_arguments }}'
+          assert src.count(token) == 1, 'manifest argument slot not found once'
+          src = src.replace(token, '')
+          anchor = '</application>'
+          assert src.count(anchor) == 1, 'application close tag not unique'
+          src = src.replace(anchor, '        ' + token + '\n    ' + anchor)
+          open(tmpl, 'w').write(src)
+          print('patched manifest template')
+          PY
+          python - <<'PY'
           import configparser
           c = configparser.ConfigParser()
           c.read('buildozer.spec')
