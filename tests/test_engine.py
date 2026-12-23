@@ -275,7 +275,12 @@ class EngineTests(unittest.TestCase):
     def test_connect_to_network_guards(self) -> None:
         result = self.engine.connect_to_network("   ")
         self.assertFalse(result["ok"])
-        result2 = self.engine.connect_to_network("TestNet")
+        # Force an unsupported platform so the guard message is host-independent.
+        with mock.patch.object(self.mod, "IS_WINDOWS", False), \
+             mock.patch.object(self.mod, "IS_ANDROID", False), \
+             mock.patch.object(self.mod, "IS_MACOS", False), \
+             mock.patch.object(self.mod, "IS_LINUX", False):
+            result2 = self.engine.connect_to_network("TestNet")
         self.assertFalse(result2["ok"])
         self.assertIn("Windows", result2["message"])
 
@@ -294,14 +299,19 @@ class EngineTests(unittest.TestCase):
         # On a non-Windows/non-Android test host, connect_to_network returns
         # the "supported on Windows and Android" result; dictionary_connect
         # should still short-circuit OPEN networks to that single attempt.
-        result = self.engine.dictionary_connect("OpenNet", "OPEN", max_tries=5)
+        # Force an unsupported platform so the message is host-independent.
+        with mock.patch.object(self.mod, "IS_WINDOWS", False), \
+             mock.patch.object(self.mod, "IS_ANDROID", False), \
+             mock.patch.object(self.mod, "IS_MACOS", False), \
+             mock.patch.object(self.mod, "IS_LINUX", False):
+            result = self.engine.dictionary_connect("OpenNet", "OPEN", max_tries=5)
         self.assertFalse(result["ok"])
         self.assertIn("Windows", result["message"])
 
     def test_dictionary_connect_tries_candidates(self) -> None:
         calls: list[str] = []
 
-        def fake_connect(ssid, password=None):
+        def fake_connect(ssid, password=None, security=None):
             calls.append(str(password))
             # Fail the first two, succeed on the third.
             ok = len(calls) >= 3
